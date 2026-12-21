@@ -5852,15 +5852,22 @@ _SENTRY_DSN = os.getenv("SENTRY_DSN", "")
 
 if _SENTRY_DSN:
     _sentry_integrations = []
+    # SDK 3 removed transaction_style (StarletteIntegration rejects it).
+    # Spans are named after the route pattern. DidNotEnable is the SDK 3
+    # signal that an optional integration cannot load; ImportError covers 2.x.
+    try:
+        from sentry_sdk.integrations import DidNotEnable as _SentryDidNotEnable
+    except ImportError:
+        _SentryDidNotEnable = ImportError
     try:
         from sentry_sdk.integrations.fastapi import FastApiIntegration
-        _sentry_integrations.append(FastApiIntegration(transaction_style="endpoint"))
-    except ImportError:
+        _sentry_integrations.append(FastApiIntegration())
+    except (ImportError, _SentryDidNotEnable):
         pass
     try:
         from sentry_sdk.integrations.asyncpg import AsyncPGIntegration
         _sentry_integrations.append(AsyncPGIntegration())
-    except ImportError:
+    except (ImportError, _SentryDidNotEnable):
         pass
 
     def _sentry_filter(event, hint):
