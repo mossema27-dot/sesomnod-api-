@@ -5886,6 +5886,11 @@ if _SENTRY_DSN:
         traces_sample_rate=0.05,
         environment=os.getenv("RAILWAY_ENVIRONMENT", "production"),
         before_send=_sentry_filter,
+        # SDK 3 no longer scrubs stack locals by default. SDK 2 replaced
+        # values of names such as api_key, token and password with [Filtered].
+        data_collection={
+            "stack_frame_variables": {"mode": "denylist"},
+        },
     )
     logger.info("[Sentry] Initialized with FastAPI + asyncpg integrations.")
 else:
